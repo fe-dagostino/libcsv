@@ -26,6 +26,19 @@
 #include <cstring>
 #include <fstream>
 
+// Platform portability: macOS/BSD do not provide the *64 variants; off_t is 64-bit there.
+// MSVC uses _fseeki64; Linux/glibc provides the *64 variants.
+#if defined(_MSC_VER)
+  #define csv_fopen  fopen
+  #define csv_fseeko _fseeki64
+#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
+  #define csv_fopen  fopen
+  #define csv_fseeko fseeko
+#else
+  #define csv_fopen  fopen64
+  #define csv_fseeko fseeko64
+#endif
+
 namespace csv {
 inline namespace CSV_LIB_VERSION {
 
@@ -84,13 +97,13 @@ csv_dev_file_options::filetype  csv_dev_file::detect_and_skip_bom() noexcept
       if (memcmp ( _rxBOM, &__BOM__[ndx][1], __BOM__[ndx][0] ) == 0)
       { 
         _retVal = static_cast<csv_dev_file_options::filetype>(ndx); 
-        fseeko64( m_pFile, __BOM__[ndx][0], SEEK_SET );
+        csv_fseeko( m_pFile, __BOM__[ndx][0], SEEK_SET );
         break;
       }
   }
 
   if ( _retVal == csv_dev_file_options::filetype::PLAIN_TEXT )
-    fseeko64( m_pFile, 0, SEEK_SET );
+    csv_fseeko( m_pFile, 0, SEEK_SET );
 
   return _retVal;
 }
@@ -129,7 +142,7 @@ csv_result csv_dev_file::open() noexcept
   if ( m_pFile != nullptr )
     return _retVal;
 
-  m_pFile        = fopen64( DeviceOption(m_ptrOptions)->get_filename().c_str(), 
+  m_pFile        = csv_fopen( DeviceOption(m_ptrOptions)->get_filename().c_str(), 
                           ((DeviceOption(m_ptrOptions)->get_mode()==csv_dev_file_options::openmode::write)?"w":"r") );
   if ( m_pFile == nullptr  )
   {
