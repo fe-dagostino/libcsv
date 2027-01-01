@@ -99,8 +99,8 @@ csv_result csv_parser::parse_row( csv_row& row ) noexcept
         continue;
       }
       
-      // A comment cannot be beween fields
-      if ( (_ch == get_comment()) &&  (m_sData.empty() == true)) { 
+      // A comment can only start before the first field of a row.
+      if ( (_ch == get_comment()) && row.empty() && m_sData.empty() ) {
         _bSkipLine = true; 
         continue;
       }

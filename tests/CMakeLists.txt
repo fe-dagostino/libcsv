@@ -33,5 +33,11 @@ enable_testing()
 #target_link_libraries( csv_data_test                  ${DEFAULT_LIBRARIES}   )
 
 include(GoogleTest)
+
+configure_file( palette.csv palette.csv COPYONLY )
+add_executable( csv_parser_test csv_parser_test.cpp )
+target_link_libraries( csv_parser_test PRIVATE libcsv::libcsv_static gtest_main )
+gtest_discover_tests( csv_parser_test )
+
 #gtest_discover_tests(csv_device_file_test)
 #gtest_discover_tests(csv_data_test)
